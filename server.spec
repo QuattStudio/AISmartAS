@@ -10,7 +10,6 @@ a = Analysis(
     binaries=[],
     datas=[],
     hiddenimports=[
-        "core.logger",
         "core.paths",
         "database.database",
     ],

@@ -2,8 +2,6 @@ from flask import Flask, request, jsonify
 import sqlite3
 
 
-
-
 app = Flask(__name__)
 
 
@@ -23,6 +21,4 @@ class DataBase:
                 "success": False,
                 "message": "Invalid JSON"
             }, 400)
-
-
 

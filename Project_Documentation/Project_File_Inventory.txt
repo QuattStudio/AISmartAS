@@ -1,0 +1,122 @@
+================================================================================
+CLASSSYNC (AISmartAS) - COMPLETE PROJECT FILE INVENTORY
+================================================================================
+Project Root: C:\Users\CurseEye\OneDrive\Desktop\AISmartAS - Copy - IMPORT maybe - Copy - Copy
+Total Source & Project Files Analyzed (excluding .git, .venv, Release, logs): 106
+
+Excluded Directories (Binary / Environment / Build / VCS):
+  - .git/          : Git version control repository metadata
+  - .venv/         : Python 3.12 virtual environment and installed third-party packages
+  - Release/       : Compiled PyInstaller distribution binaries and bundled assets
+  - __pycache__/   : Compiled Python bytecode caches (.pyc)
+  - Project_Documentation/ : Generated documentation deliverables directory
+
+--------------------------------------------------------------------------------
+Relative Path                                |     Size | Category                | In PDF? | Purpose / Exclusion Reason
+--------------------------------------------------------------------------------------------------------------------------------------------
+.gitignore                                   |       62 | Build / Config          | Yes     | Git Ignore Rules — Excludes .venv, logs, pycache, Release
+.vscode/settings.json                        |       66 | Build / Config          | Yes     | VS Code Settings — Editor/workspace configuration
+activate.bat                                 |       39 | Build / Config          | Yes     | Venv Activation Script — Activates .venv in Windows CMD
+app/__init__.py                              |        0 | Active Python Source    | Yes     | Python Package Marker — Package initialization marker (0 bytes)
+app/core/constants.py                        |      142 | Active Python Source    | Yes     | Shared Constants — ExitStatus enum (SUCCESS / FAILURE)
+app/core/metadata.py                         |      108 | Active Python Source    | Yes     | Application Metadata — APP_NAME='ClassSync', APP_VERSION='0.5.0', app_meta dict
+app/core/paths.py                            |      668 | Active Python Source    | Yes     | Path Resolver — Resolves project root for source runs and PyInstaller builds
+app/core/setup.py                            |     1946 | Active Python Source    | Yes     | First-Run Admin Setup — Interactive CLI prompt for creating initial administrator
+app/database/__init__.py                     |        0 | Active Python Source    | Yes     | Python Package Marker — Package initialization marker (0 bytes)
+app/database/database.py                     |    67835 | Active Python Source    | Yes     | SQLite Database Layer — Schema, migrations, PBKDF2/scrypt auth, CRUD, analytics
+app/database/mockdb.py                       |      516 | Active Python Source    | Yes     | Legacy Mock DB Stub — Early Flask/SQLite stub retained in app/database
+app/frontend/__init__.py                     |        0 | Active Python Source    | Yes     | Python Package Marker — Package initialization marker (0 bytes)
+app/frontend/app.py                          |    23356 | Active Python Source    | Yes     | Web Application Server — Port 8000 Flask web app, RBAC, MJPEG stream, UI APIs
+app/frontend/templates/index.html            |   130631 | Active Frontend Template | Yes     | Single-Page Web UI — Complete HTML/CSS/JS frontend for all ClassSync views
+app/main.py                                  |     1881 | Active Python Source    | Yes     | Application Entry Point — Main entry point for web app + camera lifecycle + stdlib logging
+app/server.py                                |     7334 | Active Python Source    | Yes     | Standalone Flask API Server — Port 5000 REST API for embeddings, registration, attendance
+app/vision/__init__.py                       |        0 | Active Python Source    | Yes     | Python Package Marker — Package initialization marker (0 bytes)
+app/vision/camera.py                         |    18912 | Active Python Source    | Yes     | Camera & Threading Engine — OpenCV capture thread, DeepFace AI thread, matching, MJPEG
+app/vision/network.py                        |     2450 | Active Python Source    | Yes     | API HTTP Client — Service-authenticated HTTP client to port 5000 API
+app/vision/recogination.py                   |     2162 | Active Python Source    | Yes     | Face Recognition Engine — DeepFace Facenet512 embedding extraction & cosine distance
+app.spec                                     |     1255 | Build / Config          | Yes     | PyInstaller Spec (App) — Build specification for app/app.exe
+architecture.md                              |     2959 | Documentation           | No      | Project Specification / Doc — Excluded from code appendix: Markdown planning/architecture spec
+compile.bat                                  |      887 | Build / Config          | Yes     | Build & Run Script — Windows batch script to run or compile executables
+design.md                                    |     1747 | Documentation           | No      | Project Specification / Doc — Excluded from code appendix: Markdown planning/architecture spec
+memory.md                                    |     1712 | Documentation           | No      | Project Specification / Doc — Excluded from code appendix: Markdown planning/architecture spec
+mock.json                                    |        0 | Data File               | No      | JSON Data / Mock Store — Excluded: runtime/mock JSON data store (52KB embeddings/records)
+phase.md                                     |     1789 | Documentation           | No      | Project Specification / Doc — Excluded from code appendix: Markdown planning/architecture spec
+prd.md                                       |     5530 | Documentation           | No      | Project Specification / Doc — Excluded from code appendix: Markdown planning/architecture spec
+README.md                                    |     2678 | Documentation           | No      | Project Specification / Doc — Excluded from code appendix: Markdown planning/architecture spec
+referenceUI.txt                              |     5767 | Legacy Reference        | No      | Early UI Draft — Excluded from appendix: superseded root HTML/UI reference draft
+requirements.md                              |     2833 | Documentation           | No      | Project Specification / Doc — Excluded from code appendix: Markdown planning/architecture spec
+requirements.txt                             |      910 | Build / Config          | Yes     | Python Dependencies — Pinned package list (Flask, DeepFace, OpenCV, etc.)
+resources/assets/aditya.jpg                  |   158401 | Binary / Asset          | No      | Image Asset — Excluded: binary image asset (logos / sample photos)
+resources/assets/class-sync-logo.jpeg        |    33281 | Binary / Asset          | No      | Image Asset — Excluded: binary image asset (logos / sample photos)
+resources/assets/data.md                     |       79 | Documentation           | No      | Project Specification / Doc — Excluded from code appendix: Markdown planning/architecture spec
+resources/assets/hexagon-logo.jpeg           |    53828 | Binary / Asset          | No      | Image Asset — Excluded: binary image asset (logos / sample photos)
+resources/assets/shaury.jpg                  |   144154 | Binary / Asset          | No      | Image Asset — Excluded: binary image asset (logos / sample photos)
+resources/database/mock.json                 |    52640 | Data File               | No      | JSON Data / Mock Store — Excluded: runtime/mock JSON data store (52KB embeddings/records)
+resources/database/registration.db           |   151552 | Binary / Data           | No      | SQLite Database File — Excluded: binary SQLite database containing runtime/sample records & hashes
+resources/logs/api_20261127_193328.log       |     1078 | Log Artifact            | No      | Runtime Log File — Excluded: generated timestamped execution log under resources/logs/
+resources/logs/api_20261127_193458.log       |     1077 | Log Artifact            | No      | Runtime Log File — Excluded: generated timestamped execution log under resources/logs/
+resources/logs/api_20261127_195845.log       |     1078 | Log Artifact            | No      | Runtime Log File — Excluded: generated timestamped execution log under resources/logs/
+resources/logs/api_20261128_082753.log       |     1100 | Log Artifact            | No      | Runtime Log File — Excluded: generated timestamped execution log under resources/logs/
+resources/logs/api_20261129_193039.log       |     1107 | Log Artifact            | No      | Runtime Log File — Excluded: generated timestamped execution log under resources/logs/
+resources/logs/api_20261129_201101.log       |     1107 | Log Artifact            | No      | Runtime Log File — Excluded: generated timestamped execution log under resources/logs/
+resources/logs/api_20261130_100122.log       |     1113 | Log Artifact            | No      | Runtime Log File — Excluded: generated timestamped execution log under resources/logs/
+resources/logs/api_20261130_100202.log       |     1114 | Log Artifact            | No      | Runtime Log File — Excluded: generated timestamped execution log under resources/logs/
+resources/logs/api_20261130_101200.log       |     1113 | Log Artifact            | No      | Runtime Log File — Excluded: generated timestamped execution log under resources/logs/
+resources/logs/api_20261130_101614.log       |     1114 | Log Artifact            | No      | Runtime Log File — Excluded: generated timestamped execution log under resources/logs/
+resources/logs/api_20261130_110338.log       |     1114 | Log Artifact            | No      | Runtime Log File — Excluded: generated timestamped execution log under resources/logs/
+resources/logs/api_20261130_121849.log       |     1113 | Log Artifact            | No      | Runtime Log File — Excluded: generated timestamped execution log under resources/logs/
+resources/logs/api_20261130_122406.log       |     1113 | Log Artifact            | No      | Runtime Log File — Excluded: generated timestamped execution log under resources/logs/
+resources/logs/api_20261201_182158.log       |     1112 | Log Artifact            | No      | Runtime Log File — Excluded: generated timestamped execution log under resources/logs/
+resources/logs/api_20261201_183846.log       |     1114 | Log Artifact            | No      | Runtime Log File — Excluded: generated timestamped execution log under resources/logs/
+resources/logs/api_20261201_184003.log       |     1113 | Log Artifact            | No      | Runtime Log File — Excluded: generated timestamped execution log under resources/logs/
+resources/logs/api_20261201_184158.log       |     1114 | Log Artifact            | No      | Runtime Log File — Excluded: generated timestamped execution log under resources/logs/
+resources/logs/api_20261202_114301.log       |     1113 | Log Artifact            | No      | Runtime Log File — Excluded: generated timestamped execution log under resources/logs/
+resources/logs/app_20261126_194457.log       |     1963 | Log Artifact            | No      | Runtime Log File — Excluded: generated timestamped execution log under resources/logs/
+resources/logs/app_20261127_090238.log       |     1076 | Log Artifact            | No      | Runtime Log File — Excluded: generated timestamped execution log under resources/logs/
+resources/logs/app_20261127_102705.log       |     1075 | Log Artifact            | No      | Runtime Log File — Excluded: generated timestamped execution log under resources/logs/
+resources/logs/app_20261127_110527.log       |     1076 | Log Artifact            | No      | Runtime Log File — Excluded: generated timestamped execution log under resources/logs/
+resources/logs/app_20261127_113027.log       |     1076 | Log Artifact            | No      | Runtime Log File — Excluded: generated timestamped execution log under resources/logs/
+resources/logs/app_20261127_113112.log       |     1075 | Log Artifact            | No      | Runtime Log File — Excluded: generated timestamped execution log under resources/logs/
+resources/logs/app_20261127_114126.log       |     1966 | Log Artifact            | No      | Runtime Log File — Excluded: generated timestamped execution log under resources/logs/
+resources/logs/app_20261127_121144.log       |     1075 | Log Artifact            | No      | Runtime Log File — Excluded: generated timestamped execution log under resources/logs/
+resources/logs/app_20261127_121658.log       |     1075 | Log Artifact            | No      | Runtime Log File — Excluded: generated timestamped execution log under resources/logs/
+resources/logs/app_20261127_122146.log       |     1075 | Log Artifact            | No      | Runtime Log File — Excluded: generated timestamped execution log under resources/logs/
+resources/logs/app_20261127_122205.log       |     1076 | Log Artifact            | No      | Runtime Log File — Excluded: generated timestamped execution log under resources/logs/
+resources/logs/app_20261127_122318.log       |     2665 | Log Artifact            | No      | Runtime Log File — Excluded: generated timestamped execution log under resources/logs/
+resources/logs/app_20261127_125206.log       |     1076 | Log Artifact            | No      | Runtime Log File — Excluded: generated timestamped execution log under resources/logs/
+resources/logs/app_20261127_125746.log       |     1075 | Log Artifact            | No      | Runtime Log File — Excluded: generated timestamped execution log under resources/logs/
+resources/logs/app_20261127_183409.log       |     1076 | Log Artifact            | No      | Runtime Log File — Excluded: generated timestamped execution log under resources/logs/
+resources/logs/app_20261127_184323.log       |     1075 | Log Artifact            | No      | Runtime Log File — Excluded: generated timestamped execution log under resources/logs/
+resources/logs/app_20261127_185316.log       |     1075 | Log Artifact            | No      | Runtime Log File — Excluded: generated timestamped execution log under resources/logs/
+resources/logs/app_20261127_185336.log       |     1074 | Log Artifact            | No      | Runtime Log File — Excluded: generated timestamped execution log under resources/logs/
+resources/logs/app_20261127_193350.log       |     1075 | Log Artifact            | No      | Runtime Log File — Excluded: generated timestamped execution log under resources/logs/
+resources/logs/app_20261127_193504.log       |     1075 | Log Artifact            | No      | Runtime Log File — Excluded: generated timestamped execution log under resources/logs/
+resources/logs/app_20261127_195850.log       |     1075 | Log Artifact            | No      | Runtime Log File — Excluded: generated timestamped execution log under resources/logs/
+resources/logs/app_20261128_082758.log       |    17563 | Log Artifact            | No      | Runtime Log File — Excluded: generated timestamped execution log under resources/logs/
+resources/logs/app_20261129_193049.log       |     1105 | Log Artifact            | No      | Runtime Log File — Excluded: generated timestamped execution log under resources/logs/
+resources/logs/app_20261129_201113.log       |    21345 | Log Artifact            | No      | Runtime Log File — Excluded: generated timestamped execution log under resources/logs/
+resources/logs/app_20261130_100210.log       |     1112 | Log Artifact            | No      | Runtime Log File — Excluded: generated timestamped execution log under resources/logs/
+resources/logs/app_20261130_101206.log       |     9381 | Log Artifact            | No      | Runtime Log File — Excluded: generated timestamped execution log under resources/logs/
+resources/logs/app_20261130_101622.log       |    66979 | Log Artifact            | No      | Runtime Log File — Excluded: generated timestamped execution log under resources/logs/
+resources/logs/app_20261130_110332.log       |     9317 | Log Artifact            | No      | Runtime Log File — Excluded: generated timestamped execution log under resources/logs/
+resources/logs/app_20261130_110843.log       |     9346 | Log Artifact            | No      | Runtime Log File — Excluded: generated timestamped execution log under resources/logs/
+resources/logs/app_20261130_111201.log       |     9348 | Log Artifact            | No      | Runtime Log File — Excluded: generated timestamped execution log under resources/logs/
+resources/logs/app_20261130_111444.log       |    25784 | Log Artifact            | No      | Runtime Log File — Excluded: generated timestamped execution log under resources/logs/
+resources/logs/app_20261130_121853.log       |     1111 | Log Artifact            | No      | Runtime Log File — Excluded: generated timestamped execution log under resources/logs/
+resources/logs/app_20261130_122415.log       |     1681 | Log Artifact            | No      | Runtime Log File — Excluded: generated timestamped execution log under resources/logs/
+resources/logs/app_20261201_182202.log       |     1111 | Log Artifact            | No      | Runtime Log File — Excluded: generated timestamped execution log under resources/logs/
+resources/logs/app_20261201_183847.log       |     1111 | Log Artifact            | No      | Runtime Log File — Excluded: generated timestamped execution log under resources/logs/
+resources/logs/app_20261201_184004.log       |     1111 | Log Artifact            | No      | Runtime Log File — Excluded: generated timestamped execution log under resources/logs/
+resources/logs/app_20261201_184159.log       |     1111 | Log Artifact            | No      | Runtime Log File — Excluded: generated timestamped execution log under resources/logs/
+resources/logs/app_20261202_114309.log       |     1111 | Log Artifact            | No      | Runtime Log File — Excluded: generated timestamped execution log under resources/logs/
+resources/logs/app_20261202_120713.log       |       52 | Log Artifact            | No      | Runtime Log File — Excluded: generated timestamped execution log under resources/logs/
+rule.md                                      |     2087 | Documentation           | No      | Project Specification / Doc — Excluded from code appendix: Markdown planning/architecture spec
+school_data.db                               |    16384 | Binary / Data           | No      | SQLite Database File — Excluded: binary SQLite database containing runtime/sample records & hashes
+server.spec                                  |      802 | Build / Config          | Yes     | PyInstaller Spec (Server) — Build specification for app/server.exe
+setup.bat                                    |      262 | Build / Config          | Yes     | Environment Setup Script — Creates .venv and installs requirements.txt
+tests/test_classsync_access.py               |    16621 | Test Source             | Yes     | Automated Test Suite — 9 unittest cases covering setup, RBAC, API, camera, DB
+UI-REF/app.py                                |     3036 | Legacy Reference        | No      | Early UI / MySQL Reference — Excluded from appendix: early MySQL/HTML reference prototype
+UI-REF/dashboard.html                        |    14391 | Legacy Reference        | No      | Early UI / MySQL Reference — Excluded from appendix: early MySQL/HTML reference prototype
+UI-REF/homepage.html                         |     9652 | Legacy Reference        | No      | Early UI / MySQL Reference — Excluded from appendix: early MySQL/HTML reference prototype
+UI-REF/index.html                            |    14393 | Legacy Reference        | No      | Early UI / MySQL Reference — Excluded from appendix: early MySQL/HTML reference prototype
+UI-REF/register.html                         |    13182 | Legacy Reference        | No      | Early UI / MySQL Reference — Excluded from appendix: early MySQL/HTML reference prototype

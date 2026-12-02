@@ -1,4 +1,5 @@
 
+import logging
 import threading
 import time
 from datetime import datetime
@@ -6,9 +7,10 @@ from datetime import datetime
 import cv2
 import numpy as np
 
-from core.logger import logger
 from vision.recogination import referenceEmbedding, cosine_distance
 from vision.network import Network
+
+logger = logging.getLogger(__name__)
 
 
 
@@ -36,6 +38,8 @@ class Camera:
         self._frame = None
         self._faces = []
         self._aiBusy = False
+        self._last_logged_identification = None
+        self._last_recognition_error = None
 
         self._lock = threading.Lock()
         self._recognition_lock = threading.Lock()
@@ -43,12 +47,19 @@ class Camera:
         self._aiThread = None
 
         self._network = Network()
+        self._embeddings_loader = None
+        self._attendance_handler = None
 
         self._attendance_recorded = set()
         self._attendance_pending = set()
         self._attendance_last_attempt = {}
 
         self._attendance_lock = threading.Lock()
+
+    def set_local_backend(self, embeddings_loader=None, attendance_handler=None):
+        """Register in-process database callbacks used when the standalone API server is absent."""
+        self._embeddings_loader = embeddings_loader
+        self._attendance_handler = attendance_handler
 
     def open(self) -> bool:
         if self._camera is not None:
@@ -128,10 +139,7 @@ class Camera:
 
             if dist < best_dist:
                 best_dist = dist
-                if student.get("person_type") == "teacher":
-                    best_name = f"{student['name']} (Teacher)"
-                else:
-                    best_name = student["name"]
+                best_name = student["name"]
                 best_attendance = (
                     student.get("person_type", "student"),
                     student.get("attendance_id", roll_number),
@@ -167,6 +175,8 @@ class Camera:
             if reload_requested or not loaded:
 
                 students = self._network.get_embeddings()
+                if students is None and self._embeddings_loader is not None:
+                    students = self._embeddings_loader()
 
                 if students is not None:
 
@@ -186,7 +196,7 @@ class Camera:
 
                             if emb.shape != (512,):
                                 logger.warning(
-                                    f"Invalid embedding for {roll}"
+                                    "Invalid student embedding dimensions"
                                 )
                                 continue
 
@@ -199,7 +209,7 @@ class Camera:
 
                         except (KeyError, TypeError, ValueError) as error:
                             logger.warning(
-                                f"Invalid student embedding: {error}"
+                                f"Invalid student embedding record: {type(error).__name__}"
                             )
 
                     known_db = new_db
@@ -263,21 +273,43 @@ class Camera:
                         label, dist, attendance_target
                     ))
 
-                    # Submit attendance asynchronously
+                    # Submit automatic student attendance asynchronously
                     if attendance_target is not None:
                         person_type, person_id = attendance_target
-                        self._schedule_attendance(person_type, person_id)
+                        if person_type == "student":
+                            self._schedule_attendance(person_type, person_id)
 
                 with self._lock:
 
                     if not self._enrolling:
                         self._faces = matched_faces
 
-            except Exception as error:
-
-                logger.error(
-                    f"Face recognition failed: {error}"
+                known_students = [
+                    (face[2] * face[3], face[4], face[6][1]) for face in matched_faces
+                    if face[4] != "Unknown" and face[6] and face[6][0] == "student"
+                ]
+                current_identity = (
+                    max(known_students, key=lambda item: item[0])[1:]
+                    if known_students else None
                 )
+                if current_identity != self._last_logged_identification:
+                    if current_identity:
+                        logger.info("Recognized an enrolled student")
+                    elif self._last_logged_identification:
+                        logger.info("No recognized student currently in camera view")
+                    self._last_logged_identification = current_identity
+
+                if self._last_recognition_error:
+                    logger.info("Face recognition recovered")
+                    self._last_recognition_error = None
+
+            except Exception as error:
+                with self._lock:
+                    self._faces = []
+                error_kind = type(error).__name__
+                if error_kind != self._last_recognition_error:
+                    logger.error(f"Face recognition failed: {error_kind}: {error}")
+                    self._last_recognition_error = error_kind
 
                 time.sleep(0.05)
 
@@ -332,6 +364,28 @@ class Camera:
         message = response.get("message") if response else None
         return False, message or "Registration request failed"
 
+    def reload_embeddings(self):
+        """Ask the recognition worker to load newly registered people."""
+        with self._lock:
+            self._reload_db = True
+            self._faces = []
+
+
+    def mark_attendance_cached(self, person_type, person_id, attendance_date=None):
+        target_date = attendance_date or datetime.now().astimezone().date().isoformat()
+        with self._attendance_lock:
+            self._attendance_recorded.add((person_type, person_id, target_date))
+
+    def clear_attendance_cache(self, person_type=None, person_id=None, attendance_date=None):
+        target_date = attendance_date or datetime.now().astimezone().date().isoformat()
+        with self._attendance_lock:
+            if person_type is None or person_id is None:
+                self._attendance_recorded.clear()
+                self._attendance_last_attempt.clear()
+            else:
+                key = (person_type, person_id, target_date)
+                self._attendance_recorded.discard(key)
+                self._attendance_last_attempt.pop(key, None)
 
     def _schedule_attendance(self, person_type, person_id):
 
@@ -354,8 +408,8 @@ class Camera:
                 attendance_key, 0
             )
 
-            # Retry failed requests after 30 seconds
-            if now - last_attempt < 30:
+            # Retry failed requests after 5 seconds
+            if now - last_attempt < 5:
                 return
 
             self._attendance_pending.add(attendance_key)
@@ -384,16 +438,23 @@ class Camera:
                     self._attendance_recorded.add(attendance_key)
 
                 logger.info(
-                    f"{person_type.title()} attendance submitted: {person_id} - "
-                    f"{response.get('message')}"
+                    f"{person_type.title()} attendance submitted successfully"
                 )
+                return
 
-            else:
+            if self._attendance_handler is not None:
+                ok, _msg = self._attendance_handler(person_type, person_id)
+                if ok:
+                    with self._attendance_lock:
+                        self._attendance_recorded.add(attendance_key)
+                    logger.info(
+                        f"{person_type.title()} attendance recorded directly"
+                    )
+                    return
 
-                logger.warning(
-                    f"Attendance submission failed: "
-                    f"{person_type} {person_id}, {response}"
-                )
+            logger.warning(
+                f"{person_type.title()} attendance submission failed"
+            )
 
         finally:
 
@@ -404,155 +465,50 @@ class Camera:
         with self._lock:
             frame = None if self._frame is None else self._frame.copy()
             faces = list(self._faces)
-            ai_busy = self._aiBusy
 
         if frame is None:
             return None
 
-        for x, y, w, h, label, distance, _ in faces:
-            color = (0, 255, 0) if label != "Unknown" else (0, 165, 255)
+        for x, y, w, h, label, _distance, _target in faces:
+            known = label != "Unknown"
+            color = (0, 255, 0) if known else (0, 165, 255)
             cv2.rectangle(frame, (x, y), (x + w, y + h), color, 2)
+            display_label = label if known else "Unknown Person"
             cv2.putText(
                 frame,
-                f"{label} ({distance:.2f})",
-                (x, max(y - 8, 15)),
+                display_label,
+                (x, max(y - 8, 18)),
                 cv2.FONT_HERSHEY_SIMPLEX,
-                0.55,
+                0.6,
                 color,
                 2,
             )
 
-        status = "AI: Scanning..." if ai_busy else "AI: Ready"
-        cv2.putText(
-            frame, status, (10, 25), cv2.FONT_HERSHEY_SIMPLEX,
-            0.6, (0, 255, 0), 2
-        )
-
         encoded, buffer = cv2.imencode(".jpg", frame)
         return buffer.tobytes() if encoded else None
 
-
-
-    def _enroll_current_face(self, snapshot, faces_snapshot):
-
+    def get_current_identification(self):
+        """Return a student identity or an explicit unknown-person status."""
         with self._lock:
-            self._enrolling = True
-
-        try:
-
-            target_face = None
-
-            unknown_faces = [
-                f for f in faces_snapshot
-                if f[4] == "Unknown"
+            known_students = [
+                (w * h, label, target[1])
+                for _x, _y, w, h, label, _distance, target in self._faces
+                if label != "Unknown" and target and target[0] == "student"
             ]
-
-            if unknown_faces:
-                target_face = max(
-                    unknown_faces,
-                    key=lambda f: f[2] * f[3]
-                )
-
-            elif faces_snapshot:
-                target_face = max(
-                    faces_snapshot,
-                    key=lambda f: f[2] * f[3]
-                )
-
-            if target_face is None:
-                print("[Enroll] No face detected.")
-                return
-
-            x, y, w, h = target_face[:4]
-            label = target_face[4]
-
-            if label != "Unknown":
-
-                print(
-                    f"[Enroll] This face already matches '{label}'."
-                )
-
-                answer = input(
-                    "Continue registration anyway? (y/N): "
-                ).strip().lower()
-
-                if answer != "y":
-                    return
-
-            # Crop face from original resolution
-            pad_x = int(w * 0.15)
-            pad_y = int(h * 0.15)
-
-            fh, fw = snapshot.shape[:2]
-
-            x1 = max(0, x - pad_x)
-            y1 = max(0, y - pad_y)
-            x2 = min(fw, x + w + pad_x)
-            y2 = min(fh, y + h + pad_y)
-
-            crop = snapshot[y1:y2, x1:x2]
-
-            print("\n--- Student Registration ---")
-
-            data = {
-                "name": input("Student name: ").strip(),
-                "father_name": input("Father name: ").strip(),
-                "mother_name": input("Mother name: ").strip(),
-                "date_of_birth": input("Date of birth (YYYY-MM-DD): ").strip(),
-                "roll_number": input("Roll number: ").strip(),
-                "class": input("Class: ").strip(),
-                "section": input("Section: ").strip(),
-                "stream": input("Stream: ").strip().upper(),
-                "optional_sub": input("Optional subject: ").strip(),
-                "language_lit": input("Language and literature: ").strip()
-            }
-
-            # Generate face embedding
-            embedding = referenceEmbedding.getEmbeddingOfImage(
-                crop
+            has_unknown_face = any(
+                label == "Unknown" and target is None
+                for _x, _y, _w, _h, label, _distance, target in self._faces
             )
-
-            data["embedding"] = [
-                float(value) for value in embedding
-            ]
-
-            # Send complete registration to server
-            status, response = self._network.register_student(data)
-
-            if (
-                status == 201
-                and response is not None
-                and response.get("success")
-            ):
-
-                print(
-                    f"[Enroll] Registered successfully: "
-                    f"{data['roll_number']}"
-                )
-
-                logger.info(
-                    f"Student registered: {data['roll_number']}"
-                )
-
-                # Ask AI thread to download the new embeddings
-                with self._lock:
-                    self._reload_db = True
-
-            else:
-
-                print(
-                    f"[Enroll] Registration failed: {response}"
-                )
-
-        except Exception as error:
-
-            logger.error(f"Enrollment failed: {error}")
-            print(f"[Enroll] Error: {error}")
-
-        finally:
-
-            with self._lock:
-                self._enrolling = False
+        if not known_students:
+            if has_unknown_face:
+                return {
+                    "status": "unknown",
+                    "name": "Unknown Person",
+                    "roll_number": None,
+                }
+            return None
+        _area, name, roll_number = max(known_students, key=lambda item: item[0])
+        return {"status": "known", "name": name, "roll_number": roll_number}
 
 
 
@@ -562,15 +518,12 @@ class Camera:
                 with self._lock:
                     frame = None if self._frame is None else self._frame.copy()
                     faces = list(self._faces)
-                    ai_busy = self._aiBusy
-                    enrolling = self._enrolling
 
                 if frame is None:
                     time.sleep(0.01)
                     continue
                 
-                for x, y, w, h, label, dist, roll in faces:
-                # for x, y, w, h, label, dist in faces:
+                for x, y, w, h, label, _dist, _target in faces:
                     color = (0, 255, 0) if label != "Unknown" else (0, 165, 255)
                     cv2.rectangle(
                         frame,
@@ -579,43 +532,12 @@ class Camera:
                         color,
                         2,
                     )
-                    cv2.putText(
-                        frame,
-                        f"{label} ({dist:.2f})",
-                        (x, max(y - 8, 15)),
-                        cv2.FONT_HERSHEY_SIMPLEX,
-                        0.55,
-                        color,
-                        2,
-                    )
-
-                if enrolling:
-                    status_text = "AI: Enrolling (check terminal)..."
-                    status_color = (255, 200, 0)
-                elif ai_busy:
-                    status_text = "AI: Scanning..."
-                    status_color = (0, 255, 255)
-                else:
-                    status_text = "AI: Ready | Press 'r' to register"
-                    status_color = (0, 255, 0)
-
-                cv2.putText(
-                    frame,
-                    status_text,
-                    (10, 25),
-                    cv2.FONT_HERSHEY_SIMPLEX,
-                    0.6,
-                    status_color,
-                    2,
-                )
 
                 cv2.imshow("Webcam Feed", frame)
 
                 key = cv2.waitKey(1) & 0xFF
                 if key == ord("q"):
                     break
-                if key == ord("r") and not enrolling:
-                    self._enroll_current_face(frame, faces)
         finally:
             self.close()
 

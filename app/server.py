@@ -1,25 +1,57 @@
 
-
-
-
-
-
-
-
-
-
-
-
-
 from datetime import datetime
-from flask import Flask, request, jsonify
+import hmac
+import logging
+import sys
+import time
 
-from database.database import DataBaseSystem
-from core.logger import logger
+from flask import Flask, g, request, jsonify
+
+from database.database import DATABASE_PATH, DataBaseSystem
 from core.paths import project_path
+from core.setup import run_initial_admin_setup
 
-ACTUAL_DB_PATH = project_path("resources", "database", "registration.db")
+logger = logging.getLogger(__name__)
+
+
+def configure_logging() -> None:
+    log_dir = project_path("resources", "logs")
+    log_dir.mkdir(parents=True, exist_ok=True)
+    stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+    log_file = log_dir / f"api_{stamp}.log"
+    logging.basicConfig(
+        level=logging.INFO,
+        format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
+        handlers=[
+            logging.FileHandler(log_file, encoding="utf-8"),
+            logging.StreamHandler(sys.stdout),
+        ],
+        force=True,
+    )
+
+ACTUAL_DB_PATH = DATABASE_PATH
 server = Flask(__name__)
+
+
+@server.before_request
+def begin_api_request():
+    g.request_started = time.perf_counter()
+    if request.path not in {"/api/attendance", "/api/students/embeddings"}:
+        return None
+    expected = server.config.get("SERVICE_TOKEN")
+    provided = request.headers.get("X-ClassSync-Service", "")
+    if not expected or not hmac.compare_digest(provided, expected):
+        route = request.url_rule.rule if request.url_rule else request.endpoint
+        logger.warning(f"Internal API access denied: {request.method} {route}")
+        return jsonify({"success": False, "message": "This endpoint is available to the camera service only"}), 401
+
+
+@server.after_request
+def finish_api_request(response):
+    elapsed_ms = (time.perf_counter() - getattr(g, "request_started", time.perf_counter())) * 1000
+    route = request.url_rule.rule if request.url_rule else request.endpoint
+    logger.info(f"API {request.method} {route} status={response.status_code} elapsed_ms={elapsed_ms:.1f}")
+    return response
 
 
 class ServerSystem:
@@ -28,6 +60,8 @@ class ServerSystem:
         self._database = DataBaseSystem(path=db_path or ACTUAL_DB_PATH)
         # self._database = DataBaseSystem()
         self._database.init()
+        server.config["DATABASE_SYSTEM"] = self._database
+        server.config["SERVICE_TOKEN"] = self._database.get_service_token()
 
         server.add_url_rule(
             "/api/registration",
@@ -66,19 +100,33 @@ class ServerSystem:
             }), 400
 
         person_type = data.get("person_type", "student")
-        if person_type == "teacher":
-            success, message = self._database.add_teacher(data)
-        elif person_type == "student":
-            success, message = self._database.add_student(data)
-        else:
+        if person_type not in {"student", "teacher"}:
             return jsonify({
                 "success": False,
                 "message": "Person type must be student or teacher"
             }), 400
 
+        action = "add_teacher" if person_type == "teacher" else "add_student"
+        authorized, message, _actor, status = self._database.authorize_registration(
+            action,
+            data.pop("authorization", None),
+            data.get("class"),
+            data.get("section"),
+            request.remote_addr or "local",
+        )
+        if not authorized:
+            logger.warning(f"Registration authorization denied: action={action} status={status}")
+            return jsonify({"success": False, "message": message}), status
+
+        if person_type == "teacher":
+            success, message = self._database.add_teacher(data)
+        elif person_type == "student":
+            success, message = self._database.add_student(data)
+
         if not success:
             status = 409 if message in {
-                "Roll number already exists", "Teacher ID already exists"
+                "Roll number already exists", "Teacher PIN is already in use",
+                "Employee ID already exists", "Email is already registered"
             } else (500 if message == "Database error" else 400)
 
             return jsonify({
@@ -86,6 +134,7 @@ class ServerSystem:
                 "message": message
             }), status
 
+        logger.info(f"Registration completed through API: person_type={person_type}")
         return jsonify({
             "success": True,
             "message": message,
@@ -110,17 +159,8 @@ class ServerSystem:
         }), 200
 
     def today_attendance(self):
-        records = self._database.get_today_attendance()
-        if records is None:
-            return jsonify({
-                "success": False,
-                "message": "Could not retrieve today's attendance"
-            }), 500
-        return jsonify({
-            "success": True,
-            "date": datetime.now().astimezone().date().isoformat(),
-            "students": records
-        }), 200
+        logger.warning("Attendance listing request denied: teacher web session required")
+        return jsonify({"success": False, "message": "Sign in as a teacher in the attendance app"}), 401
 
     def attendance(self):
 
@@ -160,18 +200,26 @@ class ServerSystem:
 
 if __name__ == "__main__":
 
-    server_system = ServerSystem()
+    configure_logging()
 
-    server.run(
-        host="0.0.0.0",
-        port=5000,
-        debug=True,
-        threaded=True
-    )
+    try:
+        server_system = ServerSystem()
+        if not run_initial_admin_setup(server_system._database):
+            logger.error("Administrator setup did not complete; API server startup cancelled")
+            raise SystemExit(1)
 
-
-
-    
+        logger.info("ClassSync API listening at http://127.0.0.1:5000")
+        server.run(
+            host="127.0.0.1",
+            port=5000,
+            debug=False,
+            threaded=True,
+            use_reloader=False,
+        )
+    except KeyboardInterrupt:
+        logger.info("ClassSync API server stopped")
+    finally:
+        logging.shutdown()
 
 
 

@@ -1,12 +1,15 @@
 
 
+import logging
+
 import requests as req
 
-from core.logger import logger
+from database.database import DataBaseSystem
+
+logger = logging.getLogger(__name__)
 
 
-# LOCAL_HOST_URL = "http://127.0.0.1:5000"
-LOCAL_HOST_URL = "http://192.168.1.67:5000"
+LOCAL_HOST_URL = "http://127.0.0.1:5000"
 
 
 
@@ -14,13 +17,20 @@ class Network:
 
     def __init__(self, url: str = LOCAL_HOST_URL):
         self._url = url.rstrip("/")
+        service_database = DataBaseSystem()
+        service_database.init()
+        self._service_token = service_database.get_service_token()
 
-    def _post(self, endpoint, data, timeout=10):
+    def _headers(self):
+        return {"X-ClassSync-Service": self._service_token} if self._service_token else {}
+
+    def _post(self, endpoint, data, timeout=(1.5, 10)):
 
         try:
             response = req.post(
                 self._url + endpoint,
                 json=data,
+                headers=self._headers(),
                 timeout=timeout
             )
 
@@ -35,14 +45,17 @@ class Network:
             logger.error(f"Network error: {error}")
             return None, None
 
-    def register_student(self, data):
-        return self._post(
-            "/api/registration",
-            data
-        )
+    def register_student(self, data, authorization=None):
+        payload = dict(data)
+        if authorization:
+            payload["authorization"] = authorization
+        return self._post("/api/registration", payload)
 
-    def register_person(self, data):
-        return self._post("/api/registration", data)
+    def register_person(self, data, authorization=None):
+        payload = dict(data)
+        if authorization:
+            payload["authorization"] = authorization
+        return self._post("/api/registration", payload)
 
     def send_attendance(self, person_type, person_id):
         return self._post(
@@ -53,11 +66,12 @@ class Network:
             }
         )
 
-    def get_embeddings(self, timeout=30):
+    def get_embeddings(self, timeout=(1.5, 15)):
 
         try:
             response = req.get(
                 self._url + "/api/students/embeddings",
+                headers=self._headers(),
                 timeout=timeout
             )
 
